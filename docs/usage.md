@@ -121,8 +121,15 @@ Every command prints in the same shapes:
 | `label: message` | one-line results and notes | label green (done), yellow (note, warning), red (failed), cyan (`hint`) |
 | JSON (`-o json`) | the full object | keys blue, strings green, numbers cyan, `true`/`false`/`null` magenta |
 
+stdout:
+
 ```
 created: AA-01 in /work/AA-01
+```
+
+stderr (the next step):
+
+```
 hint: fill every <REQUIRED...> marker, then run `task validate package /work/AA-01`
 ```
 
