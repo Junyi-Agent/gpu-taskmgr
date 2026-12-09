@@ -370,11 +370,12 @@ def report_partial(out: Mapping[str, object], what: str) -> None:
 def check_jobid(args: Args) -> None:
     """A jobid is 16 lowercase hex digits. Check it before any server is contacted, so a typo
     is a usage error (exit 2) and not "not found" after a round of ssh calls."""
-    if args.jobid and not JOBID_RE.match(args.jobid):
+    jobid = cast(str, getattr(args, "jobid", ""))  # only the job commands have one
+    if jobid and not JOBID_RE.match(jobid):
         raise TaskmgrError(
             "bad_jobid",
             "jobid %r is not a jobid: it is 16 hex digits (0-9, a-f), like 0123456789abcdef"
-            % args.jobid,
+            % jobid,
         )
 
 
