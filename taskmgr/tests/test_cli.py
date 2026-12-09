@@ -235,6 +235,31 @@ class CliTest(Env):
         rc, obj, err = self.task("logs", "job", "0123456789abcdef", "-o", "json")
         self.assertEqual((rc, self.get(obj, "error", "code")), (2, "not_found"), err)
 
+    def test_bad_jobid_is_refused_before_any_server_is_contacted(self) -> None:
+        # Every server refuses the connection: a jobid that reached them would give a
+        # connection error or not_found, so bad_jobid shows the check ran first.
+        for name in list(self.servers):
+            self.server(name)["local"] = {"fail": "ssh: connect to host %s timed out" % name}
+        self.write_machines()
+        for argv in (
+            ("get", "job", "abc"),
+            ("wait", "job", "0123456789ABCDEF"),
+            ("logs", "job", "0123456789abcdeg"),
+            ("fetch", "job", "0123456789abcdef0", "--dest", os.path.join(self.tmp, "r")),
+            ("cancel", "job", "../x"),
+            ("retry", "job", "nope"),
+            ("resolve", "job", "nope"),
+        ):
+            rc, obj, err = self.task(*argv, "-o", "json")
+            self.assertEqual((rc, self.get(obj, "error", "code")), (2, "bad_jobid"), argv)
+            rc, out, err = self.plain(*argv)
+            self.assertEqual((rc, out), (2, ""), argv)
+            self.assertIn("(bad_jobid)", err)
+            self.assertNotIn("unreachable", err)
+        # `get jobs` without an ID is not affected.
+        rc, _, _ = self.plain("get", "jobs")
+        self.assertEqual(rc, 2)  # all servers refuse: all_hosts_failed, not bad_jobid
+
     def test_usage_names_the_primary_option(self) -> None:
         """The usage line shows an option's first name, as the docs do (--plan, not the
         longer alias --dry-run); the option list shows every name."""

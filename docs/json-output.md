@@ -229,6 +229,7 @@ Errors: `not_a_checkout`, `update_failed`.
 | Code | Meaning |
 |---|---|
 | `bad_args` | bad arguments (also argparse errors) |
+| `bad_jobid` | the jobid is not 16 hex digits (0-9, a-f); checked before any server is contacted, exit 2 |
 | `not_found`, `ambiguous`, `incomplete` | job lookup: none, several hosts, or some hosts not answering |
 | `exists`, `conflict` | target file or directory already exists, or sources overlap |
 | `bad_task_id`, `bad_task_json`, `copy_failed` | package creation and building |
