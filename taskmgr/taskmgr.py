@@ -24,6 +24,7 @@ from . import cliparse, hostcmds, package, packcmd, pyz, render
 from .cliparse import DEFAULT_JOBS_LIMIT, Args, Command, build_parser
 from .common import (
     CODE_ROOT,
+    JOBID_RE,
     PROTOCOL_VERSION,
     SUBMISSION_KEY_RE,
     TASK_ID_RE,
@@ -364,6 +365,17 @@ def report_partial(out: Mapping[str, object], what: str) -> None:
         # A protocol mismatch is no network problem: retrying ssh will not help.
         state = "needs an update" if e.get("code") == "protocol_mismatch" else "unreachable"
         warn("%s %s, %s: %s" % (e.get("host"), state, what, e.get("error")))
+
+
+def check_jobid(args: Args) -> None:
+    """A jobid is 16 lowercase hex digits. Check it before any server is contacted, so a typo
+    is a usage error (exit 2) and not "not found" after a round of ssh calls."""
+    if args.jobid and not JOBID_RE.match(args.jobid):
+        raise TaskmgrError(
+            "bad_jobid",
+            "jobid %r is not a jobid: it is 16 hex digits (0-9, a-f), like 0123456789abcdef"
+            % args.jobid,
+        )
 
 
 def cmd_get_job(args: Args) -> CmdResult:
@@ -1222,6 +1234,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return code
 
     try:
+        check_jobid(args)
         out, code = cmd.run(args)
     except TaskmgrError as e:
         return fail(as_dict(e.to_json()["error"]), e.exit_code)

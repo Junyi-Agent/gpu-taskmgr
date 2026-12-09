@@ -229,6 +229,7 @@ task get jobs -o json | jq '.jobs[] | {jobid, state}'
 | 错误码 | 含义 |
 |---|---|
 | `bad_args` | 参数错误（包括 argparse 报错） |
+| `bad_jobid` | jobid 不是 16 位十六进制（0-9、a-f）；在连接任何服务器之前检查，退出码 2 |
 | `not_found`、`ambiguous`、`incomplete` | 找作业：没找到、在多台服务器上都有、或有服务器没应答 |
 | `exists`、`conflict` | 目标文件或目录已存在，或源文件重叠 |
 | `bad_task_id`、`bad_task_json`、`copy_failed` | 创建和构建任务包 |
