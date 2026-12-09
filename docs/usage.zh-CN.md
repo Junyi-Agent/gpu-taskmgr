@@ -117,8 +117,15 @@ stdout 和 stderr 都是终端时，所有输出都带颜色：stdout 上的文�
 | `label: message` | 一行结果和提示 | label 绿色（完成）、黄色（提示、警告）、红色（失败）、青色（`hint`） |
 | JSON（`-o json`） | 完整对象 | key 蓝色，字符串绿色，数字青色，`true`/`false`/`null` 品红 |
 
+stdout：
+
 ```
 created: AA-01 in /work/AA-01
+```
+
+stderr（下一步）：
+
+```
 hint: fill every <REQUIRED...> marker, then run `task validate package /work/AA-01`
 ```
 

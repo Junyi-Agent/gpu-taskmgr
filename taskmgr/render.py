@@ -14,6 +14,7 @@ from .common import PHASE_GPU, PHASE_PRECOMPILE
 from .records import JsonDict
 from .textout import (
     BOLD,
+    CYAN,
     GREEN,
     PENDING_GPU_STATE,
     PRECOMPILING_STATE,
@@ -23,6 +24,7 @@ from .textout import (
     as_dict,
     hint,
     message,
+    note,
     paint,
     render_fields,
     render_table,
@@ -67,11 +69,15 @@ def render_jobs_table(jobs: list[JsonDict], color: bool) -> str:
 
 
 def text_create_package(_args: Args, out: Mapping[str, object], color: bool) -> str:
-    return message("created", GREEN, "%s in %s" % (out["task_id"], out["path"]), color) + hint(
+    # stdout is only the result; the next step goes to stderr, so a script reading stdout
+    # (`path=$(task create package ...)`-style parsing) never sees the hint.
+    note(
+        "hint",
+        CYAN,
         "fill every <REQUIRED...> marker, then run `task validate package %s`"
         % shlex.quote(str(out["path"])),
-        color,
     )
+    return message("created", GREEN, "%s in %s" % (out["task_id"], out["path"]), color)
 
 
 def text_build_package(_args: Args, out: Mapping[str, object], _color: bool) -> str:

@@ -258,9 +258,12 @@ class CliTest(Env):
 
     def test_validate_and_init_text(self) -> None:
         target = os.path.join(self.tmp, "AA-01")
-        rc, out, _ = self.plain("create", "package", "AA-01", "--dest", target)
+        rc, out, err = self.plain("create", "package", "AA-01", "--dest", target)
         self.assertEqual(rc, 0)
-        self.assertIn("created: AA-01 in %s\nhint: fill every" % target, out)
+        # stdout is only the result line; the hint is on stderr.
+        self.assertEqual(out, "created: AA-01 in %s\n" % target)
+        self.assertNotIn("hint", out)
+        self.assertIn("hint: fill every <REQUIRED...> marker", err)
         rc, out, err = self.plain("validate", "package", target)
         self.assertEqual((rc, err), (1, ""))
         lines = out.splitlines()
