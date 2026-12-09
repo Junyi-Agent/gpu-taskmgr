@@ -127,6 +127,55 @@ class QueryTest(Env):
         self.assertEqual(rc, 2)
         self.assertEqual(self.get(out, "error", "code"), "all_hosts_failed")
 
+    def test_partial_failure_of_get_jobs_version_and_user(self) -> None:
+        """One server fails, the others answer: exit code 0, `complete` false, the failed
+        server named in `errors` and absent from the data (docs/json-output.md). Every
+        server fails: exit code 2, all_hosts_failed, `complete` false. A script that wants
+        to notice a partial answer must read `complete`; the exit code stays 0."""
+        a = self.submit(self.make_pkg(task_id="AA-01"), host="s1")
+        for cmd, key in (
+            (["get", "jobs"], "jobs"),
+            (["get", "version"], "hosts"),
+            (["get", "user"], "hosts"),
+        ):
+            rc, out, err = self.task(*cmd)
+            self.assertEqual(
+                (rc, self.get(out, "complete"), self.get(out, "errors")), (0, True, [])
+            )
+            self.assertEqual(len(self.arr(out, key)), 1 if key == "jobs" else 3, cmd)
+
+            self.unreachable("s2")
+            rc, out, err = self.task(*cmd)
+            self.assertEqual(rc, 0, (cmd, err))
+            self.assertFalse(self.get(out, "complete"), cmd)
+            self.assertEqual(
+                [(e["host"], e["code"]) for e in self.objs(out, "errors")],
+                [("s2", "connection_error")],
+                cmd,
+            )
+            self.assertNotIn("error", cast(dict[str, JsonValue], out), cmd)
+            if key == "hosts":
+                self.assertEqual([h["host"] for h in self.objs(out, key)], ["s1", "s3"], cmd)
+            else:
+                self.assertEqual([j["jobid"] for j in self.objs(out, key)], [a], cmd)
+
+            self.unreachable("s1")
+            self.unreachable("s3")
+            rc, out, err = self.task(*cmd)
+            self.assertEqual(rc, 2, (cmd, out, err))
+            self.assertEqual(self.get(out, "error", "code"), "all_hosts_failed", cmd)
+            self.assertFalse(self.get(out, "complete"), cmd)
+            self.assertEqual([e["host"] for e in self.objs(out, "errors")], ["s1", "s2", "s3"], cmd)
+            self.assertEqual(self.arr(out, key), [], cmd)
+            for name in ("s1", "s2", "s3"):
+                self.unreachable(name, on=False)
+
+        # Text mode: the failed server is named on stderr, the exit code is still 0.
+        self.unreachable("s2")
+        rc, out, err = self.task("get", "version", text=True)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("s2 unreachable, version unknown", err)
+
     def test_jobs_limit(self) -> None:
         oldest = self.submit(self.make_pkg(task_id="AA-01"), host="s1")
         time.sleep(1.1)  # submitted_at has 1 s resolution; make the order unambiguous
